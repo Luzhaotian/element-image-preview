@@ -11,6 +11,13 @@ module.exports = defineConfig({
   publicPath: process.env.VUE_PUBLIC_PATH || "/",
   css: {
     extract: false,
+    loaderOptions: {
+      // 主题 SCSS 里有中文注释，sass 因此输出 @charset，压缩链路再把它换成 U+FEFF BOM
+      // 顶在首条 @font-face 之前；Chrome 会丢弃这条 at-rule，导致所有 el-icon-* 无字形
+      sass: {
+        sassOptions: { charset: false },
+      },
+    },
   },
   pages: {
     index: {
