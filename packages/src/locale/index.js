@@ -1,7 +1,22 @@
 import defaultLang from "./lang/zh-CN";
 import Vue from "vue";
-import deepmerge from "deepmerge";
 import Format from "./format";
+
+/** 深合并纯对象，extra 优先；替代幻影依赖 deepmerge */
+function mergeLocale(base, extra) {
+  if (extra == null) return base;
+  const out = Object.assign({}, base);
+  Object.keys(extra).forEach((key) => {
+    const b = out[key];
+    const e = extra[key];
+    if (b && e && typeof b === "object" && typeof e === "object" && !Array.isArray(e)) {
+      out[key] = mergeLocale(b, e);
+    } else if (e !== undefined) {
+      out[key] = e;
+    }
+  });
+  return out;
+}
 
 const format = Format(Vue);
 let lang = defaultLang;
@@ -11,10 +26,7 @@ let i18nHandler = function () {
   if (typeof vuei18n === "function" && !!Vue.locale) {
     if (!merged) {
       merged = true;
-      Vue.locale(
-        Vue.config.lang,
-        deepmerge(lang, Vue.locale(Vue.config.lang) || {}, { clone: true })
-      );
+      Vue.locale(Vue.config.lang, mergeLocale(lang, Vue.locale(Vue.config.lang) || {}));
     }
     return vuei18n.apply(this, arguments);
   }

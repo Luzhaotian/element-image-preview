@@ -112,6 +112,8 @@ export default {
         '无法识别该预览项类型。请通过 preview-types 传入 "image" 或 "pdf"，或传入 { type: "pdf"|"image", src / blob }。',
       pdfRasterLoading: "正在将 PDF 转为图片，请稍候…",
       pdfRenderFail: "PDF 转为图片失败（可检查文件是否损坏、跨域或网络）",
+      pdfNoRenderer:
+        "当前为 core 轻量版，未包含 PDF 渲染；请改用完整包，或注册 window.__LZT_PDF_RENDER__。",
     },
     pageHeader: {
       title: "返回",

@@ -11,6 +11,46 @@
 
 ---
 
+## [2.2.0] - 2026-11-30
+
+### 新增
+
+- **core 轻量入口**：`lzt-element-image-preview/core` 产物不含 pdfjs-dist（约 155KB，完整包约 927KB）；core 下 PDF 预览项显示明确提示。
+- `window.__LZT_PDF_RENDER__` 渲染器注册桥接；`pdf-render.js` 导出 `registerPdfRender()`，并支持 `shouldCancel` 逐页取消渲染。
+- 预览层**触摸手势**：单指平移、双指捏合缩放。
+- `preview-kind` 工具新增 vitest 单元测试（`npm run test:unit`）。
+
+### 变更
+
+- **PDF 不再阻塞整个预览**：图片项立即可看，PDF 以占位形式后台逐个展开为多页，`initial-index` 目标项优先渲染；`initial-index` 变化只重映射页码，不再重新栅格化。
+- `preview-image-style` 字符串形式与对象形式行为一致：`transform` / `transition` / `margin-left` / `margin-top` 为保留键，始终以组件内部为准。
+- 滚轮缩放改用标准 `wheel` 事件（原 `mousewheel` / `DOMMouseScroll`）。
+- 大图加载失败 `alt` 文案走 i18n（原硬编码中文）。
+- 移除对未声明依赖 `deepmerge` 的引用（改为内置深合并）。
+- 库构建时 `@` 别名不再指向 `packages/`（统一指向 `src/`，避免 demo 与库的引用混淆）。
+
+### 修复
+
+- 预览拖拽每次按下都会在 `document` 上残留一个 `mouseup` 监听器（泄漏）。
+- 组件被直接销毁（未走关闭流程）时，键盘 / 滚轮监听器未卸载（泄漏）。
+- 预览层 `z-index` 在每次重渲染时重复消耗 `PopupManager.nextZIndex()`，全局计数器持续膨胀。
+- 缩略图 `body overflow` 恢复值原为模块级共享，多实例先后打开预览会互相串写；已改为实例属性并在销毁时恢复。
+- 移除仓库内未被引用的重复拷贝：`src/locale`、`src/utils`、`packages/src/css`。
+
+---
+
+## [2.1.1] - 2026-04-24
+
+### 文档
+
+- README：链接开发中的 `element-file-preview` npm 包；修复 GitHub 上 API 表格渲染；优化预览链接说明。
+
+### 构建 / 发布
+
+- 新增 npmmirror `.npmrc` 与 `publish:npm` 发布脚本。
+
+---
+
 ## [2.1.0] - 2026-04-18
 
 ### 新增

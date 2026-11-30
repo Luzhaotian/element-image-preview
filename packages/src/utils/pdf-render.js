@@ -173,6 +173,13 @@ async function renderPdfPagesToBlobUrlsInnerWithTask(loadingTask, revokeList, op
   try {
     const pdf = await loadingTask.promise;
     pdfDebug("numPages=", pdf.numPages);
+    if (
+      options &&
+      typeof options.shouldCancel === "function" &&
+      options.shouldCancel()
+    ) {
+      return [];
+    }
     const out = [];
     const cap =
       options && options.maxPages != null
@@ -180,6 +187,15 @@ async function renderPdfPagesToBlobUrlsInnerWithTask(loadingTask, revokeList, op
         : pdf.numPages;
 
     for (let p = 1; p <= cap; p++) {
+      // 调用方判定结果已过期时逐页中断，finally 中销毁 loadingTask 释放 worker
+      if (
+        options &&
+        typeof options.shouldCancel === "function" &&
+        options.shouldCancel()
+      ) {
+        pdfDebug("cancelled at page", p);
+        return out;
+      }
       try {
         const page = await pdf.getPage(p);
         const viewport = page.getViewport({ scale });
@@ -273,3 +289,12 @@ export async function renderPdfPagesToBlobUrls(rawEntry, revokeList, options) {
     );
   });
 }
+
+/** 显式注册入口：package.json 标记了 sideEffects:false，裸 import 自注册会被摇掉，入口须调用本函数 */
+export function registerPdfRender() {
+  if (typeof window !== "undefined") {
+    window.__LZT_PDF_RENDER__ = renderPdfPagesToBlobUrls;
+  }
+}
+
+registerPdfRender();

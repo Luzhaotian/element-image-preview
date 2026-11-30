@@ -19,7 +19,9 @@
 - **v1.3** 起：以**项目与打包优化**为主（样式外置等）；与 Element `el-image` 相近的用法：`src`、`fit`、`lazy`、`preview-src-list` 等。
 - 预览层支持左右切换、`z-index`、可选 `infinite`（默认不循环首尾）。
 - `preview-types`：与 `preview-src-list` 下标对齐，显式声明 `image` / `pdf`（无扩展名、无 MIME 的二进制流建议必传）。
-- PDF 使用 **pdf.js** 在客户端渲染为 PNG，与图片共用同一套预览交互（缩放、旋转等仅对图片页展示）。
+- PDF 使用 **pdf.js** 在客户端渲染为 PNG，与图片共用同一套预览交互。**自 v2.2 起 PDF 不再阻塞预览打开**：图片项立即可看，PDF 以占位形式后台展开为多页（目标项优先）。
+- 移动端支持**单指平移、双指捏合缩放**（v2.2+）。
+- **v2.2** 起提供不含 pdfjs-dist 的 **core 轻量入口**（见下文「发布产物」）。
 - 自 **v1.3.0** 起：**样式不打进 JS**，需自行引入 `element-theme-chalk`（或等价）中的 **image / image-viewer** 相关样式，否则图标与布局异常。
 
 ---
@@ -100,6 +102,10 @@ Vue.use(LztImagePreview);
 
 其余行为（`fit`、`lazy`、`scroll-container` 等）与 Element `el-image` 同类 props 一致，可按需查阅 [Element Image 文档](https://element.eleme.cn/#/zh-CN/component/image)。
 
+### 样式覆盖说明
+
+`preview-image-style`（对象或字符串均可）中 `transform`、`transition`、`margin-left`、`margin-top` 为组件保留键，**始终以内部为准**，用户传入不会生效，以免破坏缩放与拖拽。
+
 ---
 
 ## PDF 与 Worker
@@ -132,13 +138,26 @@ Vue.use(LztImagePreview);
 
 ## 发布产物（npm）
 
-- `**main**`：`dist/lzt-element-image-preview.umd.js`
-- `**files**`：仅 `dist/`（含 `umd` / `umd.min` / `common` 等由 `vue-cli-service build --target lib` 生成）
+- 完整包（含 PDF）：
+  - `**main**`：`dist/lzt-element-image-preview.umd.js`
+  - `require` → `dist/lzt-element-image-preview.common.js`，`import` → UMD
+- **core 轻量入口（v2.2+，不含 pdfjs-dist，约 155KB）**：`lzt-element-image-preview/core`
+  ```javascript
+  import LztImagePreview from "lzt-element-image-preview/core";
+  ```
+  core 下 PDF 预览项会提示渲染器未注册；如需 PDF 请改用默认入口。
+- `**files**`：`dist/`（full 与 `dist/core/` 均由 `npm run lib` 生成，`--target lib` 产物含 `umd` / `umd.min` / `common`）
+- 高级用法：任何环境可自行实现并注册渲染器（签名同 `renderPdfPagesToBlobUrls(rawEntry, revokeList, options)`）：
+  ```javascript
+  window.__LZT_PDF_RENDER__ = async (rawEntry, revokeList, options) => {
+    /* 返回每页 PNG 的 object URL 数组 */
+  };
+  ```
 
 维护者打库：
 
 ```bash
-npm run lib
+npm run lib   # = lib:full + lib:core
 ```
 
 ---
@@ -152,7 +171,8 @@ npm run serve
 
 - 演示应用从 `**packages/index.js**` 注册组件，与 `**npm run lib**` 入口一致，避免演示与发布源码分叉。
 - `npm run serve` 会先执行 `**npm run sync-pdf-worker**`，将 `pdf.worker.min.mjs` 同步到 `public/`，便于本地 PDF 预览。
-- 提交前 **husky + lint-staged** 会对暂存文件执行 **Prettier** 与 **ESLint**；全量检查：`npm run lint`、`npm run format:check`。
+- 提交前 **husky + lint-staged** 会对暂存文件执行 **Prettier**、**ESLint** 及**相关单元测试**（`vitest related`）；推送前会执行全仓 `format:check`、`lint` 与 `test:unit`。全量检查：`npm run lint`、`npm run format:check`。
+- 单元测试（vitest）：`npm run test:unit`。
 - 一键格式化：`npm run format`。编辑器建议安装 [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)（仓库已配置 `.vscode/extensions.json` 推荐）。
 
 ---
@@ -171,6 +191,7 @@ npm run serve
 
 每次发版请在仓库根目录 **[CHANGELOG.md](./CHANGELOG.md)** 顶部补充「本版相对上一版」的条目（与 `package.json` 的 `version` 一致）。
 
+- **v2.2**：**core 轻量入口**（不含 pdfjs-dist）；PDF **增量渲染**（图片先显示、PDF 占位后台展开、目标项优先）；触摸平移/捏合缩放；修复监听器泄漏与 z-index 膨胀等问题，详见 CHANGELOG。
 - **v2.1**：`lztElImage` 增加全屏预览样式入口：`preview-mask-class` / `preview-mask-style`、`preview-image-class` / `preview-image-style`（遮罩与大图装饰样式，与内置缩放 transform 兼容合并）。
 - **v2.0**：预览默认**非循环**（`infinite` 默认 `false`）；仓库内移除未引用源码；与 PDF 流水线相关的细节见上文。
 - **v1.3**：项目与打包优化；**样式外置**，务必引入 Element 主题中的 image 相关样式。

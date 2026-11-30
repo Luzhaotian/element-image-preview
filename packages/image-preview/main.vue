@@ -54,8 +54,6 @@ const ObjectFit = {
   SCALE_DOWN: "scale-down",
 };
 
-let prevOverflow = "";
-
 export default {
   name: "lztElImage",
 
@@ -175,6 +173,9 @@ export default {
 
   beforeDestroy() {
     this.lazy && this.removeLazyLoadListener();
+    if (this.showViewer) {
+      document.body.style.overflow = this.prevOverflow || "";
+    }
   },
 
   methods: {
@@ -282,12 +283,12 @@ export default {
         return;
       }
       // prevent body scroll
-      prevOverflow = document.body.style.overflow;
+      this.prevOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       this.showViewer = true;
     },
     closeViewer() {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = this.prevOverflow || "";
       this.showViewer = false;
     },
   },

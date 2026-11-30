@@ -1,9 +1,21 @@
 {
   "name": "lzt-element-image-preview",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "private": false,
   "description": "基于 Element ui 封装的图片预览功能组件",
   "main": "dist/lzt-element-image-preview.umd.js",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "require": "./dist/lzt-element-image-preview.common.js",
+      "import": "./dist/lzt-element-image-preview.umd.js"
+    },
+    "./core": {
+      "require": "./dist/core/lzt-element-image-preview-core.common.js",
+      "import": "./dist/core/lzt-element-image-preview-core.umd.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "CHANGELOG.md"
@@ -35,14 +47,18 @@
     "format": "prettier --write \"**/*.{js,vue,json,css,scss,md}\"",
     "format:check": "prettier --check \"**/*.{js,vue,json,css,scss,md}\"",
     "lint": "vue-cli-service lint",
-    "lib": "vue-cli-service build --target lib packages/index.js",
+    "lib": "npm run lib:full && npm run lib:core",
+    "lib:full": "vue-cli-service build --target lib --dest dist packages/index.js",
+    "lib:core": "vue-cli-service build --target lib --dest dist/core --name lzt-element-image-preview-core packages/index.core.js",
+    "test:unit": "vitest run",
     "publish:npm": "npm publish --registry=https://registry.npmjs.org/ --access public",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{js,vue}": [
       "prettier --write",
-      "vue-cli-service lint"
+      "vue-cli-service lint",
+      "vitest related --run --passWithNoTests"
     ],
     "*.{json,css,scss,md}": "prettier --write"
   },
@@ -65,6 +81,7 @@
     "prettier": "^3.8.3",
     "sass": "^1.69.4",
     "sass-loader": "^13.3.2",
+    "vitest": "^3.2.4",
     "vue": "^2.6.14",
     "vue-template-compiler": "^2.6.14"
   },

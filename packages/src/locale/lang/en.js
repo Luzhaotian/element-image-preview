@@ -112,6 +112,8 @@ export default {
         'Cannot infer preview type. Pass preview-types as "image" or "pdf", or use { type: "pdf"|"image", src / blob }.',
       pdfRasterLoading: "Rendering PDF to images…",
       pdfRenderFail: "Failed to rasterize PDF (check file, CORS or network)",
+      pdfNoRenderer:
+        "This is the core bundle without PDF rendering; use the full bundle or register window.__LZT_PDF_RENDER__.",
     },
     pageHeader: {
       title: "Back", // to be translated
