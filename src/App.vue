@@ -15,7 +15,12 @@
       <button type="button" @click="setDemo('pdfMozilla')">
         PDF 链接（Mozilla 示例）
       </button>
-      <button type="button" @click="setDemo('pdfW3C')">PDF 链接（W3C dummy）</button>
+      <button type="button" @click="setDemo('pdfLocal')">
+        PDF 链接（同源样例，最稳定）
+      </button>
+      <button type="button" @click="setDemo('pdfW3C')">
+        PDF 链接（W3C dummy · 无 CORS 头，预期报错）
+      </button>
       <button type="button" @click="setDemo('mixed')">图片 + PDF 混排</button>
       <div class="upload-row">
         <label>
@@ -24,8 +29,10 @@
         </label>
       </div>
       <p class="hint">
-        无扩展名、无 MIME 的二进制流请在上传列表里点「指定类型」或选
-        <code>preview-types</code> 逻辑自测。
+        远端 PDF 需要服务端返回 <code>Access-Control-Allow-Origin</code>，否则浏览器
+        <code>fetch</code> 会被拦下并显示错误提示（W3C dummy 即为此场景）；同源样例
+        <code>sample-2page.pdf</code> 不受影响。无扩展名、无 MIME
+        的文件走「上传本地文件」，由魔数与扩展名自动判定类型。
       </p>
 
       <div v-if="uploadedFiles.length" class="uploaded-block">
@@ -61,6 +68,10 @@ const SAMPLE_PDF_MOZILLA =
   "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf";
 const SAMPLE_PDF_W3C =
   "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+// 同源样例：不受外网可用性与 CORS 影响（BASE_URL 兼容 GitHub Pages 子路径）
+const SAMPLE_PDF_LOCAL =
+  ((typeof process !== "undefined" && process.env && process.env.BASE_URL) || "/") +
+  "sample-2page.pdf";
 
 export default {
   name: "App",
@@ -94,6 +105,7 @@ export default {
     },
     setDemo(mode) {
       this.demoKey += 1;
+      let pdfThumbSource = null;
       if (mode === "img") {
         this.thumbSrc = SAMPLE_IMG;
         this.previewList = [SAMPLE_IMG, SAMPLE_IMG2];
@@ -101,21 +113,40 @@ export default {
         return;
       }
       if (mode === "pdfMozilla") {
-        this.thumbSrc = SAMPLE_IMG;
         this.previewList = [SAMPLE_PDF_MOZILLA];
         this.previewTypeHints = [];
-        return;
+        pdfThumbSource = SAMPLE_PDF_MOZILLA;
+      }
+      if (mode === "pdfLocal") {
+        this.previewList = [SAMPLE_PDF_LOCAL];
+        this.previewTypeHints = [];
+        pdfThumbSource = SAMPLE_PDF_LOCAL;
       }
       if (mode === "pdfW3C") {
-        this.thumbSrc = SAMPLE_IMG;
         this.previewList = [SAMPLE_PDF_W3C];
         this.previewTypeHints = [];
-        return;
+        pdfThumbSource = SAMPLE_PDF_W3C;
       }
       if (mode === "mixed") {
-        this.thumbSrc = SAMPLE_IMG;
-        this.previewList = [SAMPLE_IMG, SAMPLE_PDF_W3C];
+        // W3C dummy.pdf 无 CORS 头，混排演示改用允许跨域的 Mozilla 示例
+        this.previewList = [SAMPLE_IMG, SAMPLE_PDF_MOZILLA];
         this.previewTypeHints = ["image", "pdf"];
+        pdfThumbSource = SAMPLE_PDF_MOZILLA;
+      }
+      this.renderThumbFromPdfUrl(pdfThumbSource);
+    },
+    /** PDF 链接模式：把首页栅格化为封面，失败则保持默认图 */
+    async renderThumbFromPdfUrl(url) {
+      this.thumbSrc = SAMPLE_IMG;
+      if (!url) return;
+      try {
+        const urls = await renderPdfPagesToBlobUrls(url, this.objectUrlsToRevoke, {
+          scale: 1.25,
+          maxPages: 1,
+        });
+        if (urls[0]) this.thumbSrc = urls[0];
+      } catch (err) {
+        console.warn("[demo] PDF 封面栅格化失败，保持默认封面", err);
       }
     },
     async onUpload(e) {
