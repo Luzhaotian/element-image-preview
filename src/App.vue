@@ -68,10 +68,10 @@ const SAMPLE_PDF_MOZILLA =
   "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf";
 const SAMPLE_PDF_W3C =
   "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
-// 同源样例：不受外网可用性与 CORS 影响（BASE_URL 兼容 GitHub Pages 子路径）
-const SAMPLE_PDF_LOCAL =
-  ((typeof process !== "undefined" && process.env && process.env.BASE_URL) || "/") +
-  "sample-2page.pdf";
+// 同源样例：不受外网可用性与 CORS 影响。BASE_URL 由 DefinePlugin 编译期替换成
+// publicPath，Pages 子路径下才是 /element-image-preview/sample-2page.pdf；
+// 浏览器运行时没有 process，不能用 typeof process 兜底
+const SAMPLE_PDF_LOCAL = process.env.BASE_URL + "sample-2page.pdf";
 
 export default {
   name: "App",
